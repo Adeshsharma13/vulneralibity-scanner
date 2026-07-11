@@ -1,0 +1,46 @@
+============================================================
+ VULNERABILITY SCAN REPORT
+============================================================
+Target:        192.168.1.50 (example/demo target)
+Started:       2026-07-11T10:00:00
+Finished:      2026-07-11T10:00:05
+Ports scanned: 5
+Ports open:    4
+Findings:      2 High, 2 Medium, 0 Low, 0 Info
+------------------------------------------------------------
+
+OPEN PORTS
+------------------------------------------------------------
+  [   21] FTP          OPEN | Banner: 220 (vsFTPd 2.3.4)
+  [   22] SSH          OPEN | Banner: SSH-2.0-OpenSSH_7.4
+  [   23] Telnet       OPEN
+  [   80] HTTP         OPEN | Banner: Apache/2.4.58
+
+FINDINGS (sorted by severity)
+------------------------------------------------------------
+
+  Severity: High
+  Port:     21 (FTP)
+  Issue:    Outdated vsftpd detected (found 2.3.4, recommended >= 3.0.5)
+  Detail:   vsftpd 2.3.4 famously shipped a backdoor; older builds should be replaced.
+
+  Severity: High
+  Port:     22 (SSH)
+  Issue:    Outdated OpenSSH detected (found 7.4, recommended >= 9.0)
+  Detail:   Older OpenSSH releases carry known CVEs (e.g. auth bypass, RCE).
+
+  Severity: Medium
+  Port:     21 (FTP)
+  Issue:    Inherently risky service exposed
+  Detail:   FTP often transmits credentials in plaintext; prefer SFTP/FTPS.
+
+  Severity: Medium
+  Port:     23 (Telnet)
+  Issue:    Inherently risky service exposed
+  Detail:   Telnet transmits everything, including credentials, unencrypted.
+
+============================================================
+ DISCLAIMER: For educational use on systems you own or have
+ explicit written permission to test. Unauthorized scanning
+ of systems you do not own may be illegal.
+============================================================

@@ -1,0 +1,4 @@
+# This project only uses Python's standard library (socket, ssl,
+# concurrent.futures, argparse, json, re) so there are no third-party
+# dependencies to install. This file is kept for convention / future
+# extensions (e.g. adding `requests` or `python-nmap`).
