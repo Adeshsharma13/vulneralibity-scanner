@@ -1,130 +1,87 @@
 # Vulnerability Scanner (Mini Project)
 
-A simple Python command-line tool that scans a target host for open ports
-and weak/outdated configurations, then generates a vulnerability report.
-Built as a mini-project to learn the fundamentals behind tools like Nmap
-and Nessus/OpenVAS.
+This is a mini project I built where the script scans a target (like your own PC or a device on your network) to find open ports and check for outdated or risky software/services running on them. It then creates a simple report showing what was found.
 
-> ⚠️ **Disclaimer:** Only scan hosts you own or have explicit written
-> permission to test. Unauthorized scanning of systems is illegal in most
-> jurisdictions. This project is for educational use.
+The goal of this project was to understand the basics of how penetration testing / vulnerability assessment tools work, at a beginner level.
 
-## Key Features
+> Note: Only use this on your own devices or devices you have permission to scan. Scanning devices you don't own without permission is illegal.
 
-- **Port scanning** — multi-threaded TCP connect scan across a curated list
-  of common ports (or a custom range you specify)
-- **Banner grabbing** — reads service banners, including a lightweight HTTP
-  probe for web servers that stay silent until spoken to
-- **Outdated software detection** — flags known-old versions of OpenSSH,
-  Apache, nginx, vsftpd, ProFTPD, and MySQL against a minimum "safe" version
-- **Weak configuration detection** — flags inherently risky exposed services
-  (Telnet, unauthenticated Redis/MongoDB, RDP, SMB, etc.)
-- **Report generation** — clean text report or machine-readable JSON, with
-  findings sorted by severity (High / Medium / Low / Info)
+## What it does
 
-## Expected Outcome
+- Scans common ports on a target IP/host to see which ones are open
+- Tries to grab the "banner" (basically what the service says when you connect to it) to figure out what software/version is running
+- Checks that banner against a small list of known outdated versions
+- Also flags certain ports as risky just because they're open (like Telnet or SMB), since those are commonly abused
+- Puts everything into a report, either as plain text or JSON, sorted by how serious each finding is
 
-Running this project gives hands-on insight into how basic penetration
-testing and vulnerability assessment tools work under the hood: enumerating
-attack surface (open ports), fingerprinting software (banners), and mapping
-that information to known risks.
-
-## Project Structure
+## Project Files
 
 ```
 vuln-scanner/
-├── vuln_scanner.py           # CLI entry point
+├── vuln_scanner.py         -> the main file you run
 ├── scanner/
-│   ├── port_scanner.py       # TCP port scanning + banner grabbing
-│   ├── version_checker.py    # Outdated version / risky service rules
-│   └── report_generator.py   # Text & JSON report building
+│   ├── port_scanner.py     -> scans ports + grabs banners
+│   ├── version_checker.py  -> checks for outdated versions / risky ports
+│   └── report_generator.py -> builds the final report
 ├── reports/
-│   └── sample_report.txt     # Example output
-├── requirements.txt
-└── README.md
+│   └── sample_report.txt   -> example of what the output looks like
+└── requirements.txt
 ```
 
-## Requirements
+## How to run it
 
-- Python 3.8+
-- No third-party dependencies (standard library only)
-
-## Usage
+You need Python installed (3.8 or higher). No extra libraries needed, it just uses Python's built-in stuff.
 
 ```bash
-# Scan common ports on a target
-python vuln_scanner.py 127.0.0.1
-
-# Scan a custom port range
-python vuln_scanner.py scanme.nmap.org --ports 20-100
-
-# Scan specific ports (mix ranges and individual ports)
-python vuln_scanner.py 192.168.1.10 --ports 22,80,443,8080
-
-# Save a JSON report
-python vuln_scanner.py 192.168.1.10 --format json --output reports/scan.json
-
-# Tune performance
-python vuln_scanner.py 192.168.1.10 --timeout 0.5 --workers 100
+python vuln_scanner.py <ip-address>
 ```
 
-### CLI Options
+Example (scanning your own PC):
+```bash
+python vuln_scanner.py 127.0.0.1
+```
 
-| Flag         | Description                                             | Default |
-|--------------|----------------------------------------------------------|---------|
-| `target`     | Hostname or IP to scan (required)                        | —       |
-| `--ports`    | Port range/list, e.g. `20-100` or `22,80,443`             | curated common ports |
-| `--timeout`  | Per-connection timeout in seconds                         | `1.0`   |
-| `--workers`  | Concurrent scan threads                                   | `50`    |
-| `--format`   | `text` or `json`                                           | `text`  |
-| `--output`   | File path to save the report                              | none (console only) |
+You can also scan a custom port range:
+```bash
+python vuln_scanner.py 127.0.0.1 --ports 1-1000
+```
 
-### Sample Output
+Or save the report to a file:
+```bash
+python vuln_scanner.py 127.0.0.1 --output myreport.txt
+```
 
-See [`reports/sample_report.txt`](reports/sample_report.txt) for a full
-example, or the excerpt below:
+## Example Output
 
 ```
 OPEN PORTS
 ------------------------------------------------------------
-  [   21] FTP          OPEN | Banner: 220 (vsFTPd 2.3.4)
-  [   22] SSH          OPEN | Banner: SSH-2.0-OpenSSH_7.4
+  [ 445] SMB          OPEN
 
 FINDINGS (sorted by severity)
 ------------------------------------------------------------
-  Severity: High
-  Port:     21 (FTP)
-  Issue:    Outdated vsftpd detected (found 2.3.4, recommended >= 3.0.5)
-  Detail:   vsftpd 2.3.4 famously shipped a backdoor; older builds should be replaced.
+  Severity: Medium
+  Port:     445 (SMB)
+  Issue:    Inherently risky service exposed
+  Detail:   SMB exposed to the internet is a common ransomware entry point.
 ```
 
-## How It Works
+(Full sample in `reports/sample_report.txt`)
 
-1. **`port_scanner.py`** opens a TCP connection to each target port using a
-   thread pool. Open ports get a follow-up attempt to read a banner
-   (and, for HTTP/HTTPS ports, a minimal `HEAD /` request to pull the
-   `Server` header).
-2. **`version_checker.py`** matches banners against a small rule table of
-   known software and minimum "safe" versions, and separately flags ports
-   that are risky simply by being exposed (e.g. Telnet, Redis with no auth).
-3. **`report_generator.py`** assembles the results into a readable text
-   report or structured JSON, sorted by severity.
+## What I Learned
 
-## Limitations (by design, for a mini project)
+- How port scanning actually works under the hood (basically just trying to connect to each port and seeing if it responds)
+- What "banner grabbing" means and how services reveal their version info
+- Why some open ports (like Telnet, SMB) are considered risky even without checking their version
+- That an open port isn't automatically dangerous — it depends on things like whether it's exposed to the public internet or just a private home network
 
-- Only does a TCP connect scan (no SYN/stealth scanning, no UDP)
-- Version rules are a small illustrative table, not a live CVE feed
-- Banner-based fingerprinting can be spoofed or masked by the target
-- Not a replacement for production tools like Nmap, Nessus, or OpenVAS
+## Limitations
 
-## Ideas for Extending This Project
+- Only checks a small list of ports, not the full 65535 range (though you can specify a custom range)
+- The list of "outdated" software versions is small and just for demonstration, not a real up-to-date vulnerability database
+- Doesn't do deep exploitation testing, just surface-level checks
 
-- Add UDP scanning
-- Pull real-time CVE data from the NVD API
-- Add SSL/TLS certificate expiry and weak-cipher checks
-- Export an HTML report with charts
-- Add a `--threads-safe` rate limiter to avoid tripping IDS/IPS on real networks
+## Tools Used
 
-## License
-
-MIT — free to use for learning and coursework.
+- Python 3
+- Standard library only (socket, concurrent.futures, argparse, json)
